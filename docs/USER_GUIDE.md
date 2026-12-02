@@ -204,10 +204,12 @@ another one to make room.
 5. **Live monitor.** Opens `tiiny top` in a terminal window.
 6. **Resources.** Live NPU, CPU, memory and disk use of the device. The NPU numbers come from the NPU card your
    models run on (LQ50-48GB). It only reports while a model is loaded, so with nothing loaded it shows as idle.
+   A Tiiny with the update of late November 2026 (TiinyOS 1.1, Service 0.1.56 and later) says memory as a
+   percentage only.
 7. **Loaded models.** Which models are in the NPU's memory, how much each one takes, and buttons to chat with or unload them.
 8. **Quick actions.** Shortcuts: chat, add files, get models, stop all tasks, restart or shut down the device.
 
-Further down the dashboard you'll find **History** (charts of the last 15 minutes to 7 days), **Token usage** and **Speed** (how fast each model answers your chats).
+Further down the dashboard you'll find **History** (charts of the last 15 minutes to 7 days), **Token usage** and **Speed** (how fast each model answers your chats, and the apps you connected on Integrations).
 
 **Token usage** shows how much text your models read and wrote. Models count their work in tokens, which are pieces of
 words.
@@ -268,7 +270,7 @@ when both leave room.
 4. **Agent.** Lets the model use tools. See [Agent mode](#agent-mode).
 5. **Files.** Pin documents to this chat: uploads, Vault files or web pages. Answers then quote them with clickable sources like **[1]**.
 6. **Instructions.** Standing instructions for this chat, for example *"answer in British English"* or *"you are a patient maths tutor"*.
-7. **Thought process.** The model's reasoning. It's open and follows the newest thoughts while the model thinks, and folds away when the answer starts. Scroll it, or open and close it, as you like.
+7. **Thought process.** The model's reasoning. It's open and follows the newest thoughts while the model thinks, and folds away when the answer starts. Scroll it, or open and close it, as you like. If you'd rather not watch the thinking, close the box once while a model thinks: later replies then think with it closed, showing only "Thinking…". Open one while it thinks to see the thoughts again.
 8. **Message box.** **Enter** sends, **Shift+Enter** starts a new line. The 📎 button attaches images (for vision models), text files and documents. You can also paste or drop them.
 9. **Use my Vault** looks up passages in your Vault for every message, and a [decision model](#decision-models) leaves out
    the ones that don't fit the question. **Use my profile** tells the model about you (from *Account → Personalization profile*).
@@ -1225,7 +1227,13 @@ clearing your browsing data, or when you use a different address than the one th
 **Tiiny's own desktop widget shows NPU numbers that jump around, or 8.7 GB of NPU memory.** The widget's status feed
 (`/api/v1/sys/status`) lists an "NPU-0" that isn't the card your models run on. Its numbers don't match the card's own
 readings, and its total memory changes between readings. On TiinyOS 0.1.39 the feed can also stand still. The panel's
-dashboard and history read the card itself.
+dashboard and history read the card itself. (TiinyOS 0.1.56 and later no longer have that feed at all.)
+
+**After updating your Tiiny (TiinyOS 1.1), Tiiny's notes say to switch the API Base URL to `http://127.0.0.1:60000`.**
+That is the address of the TiinyOS app on a Mac or a Windows PC, for apps that used its old names
+(`openai.api.tiiny` and the like). The panel doesn't use it: it talks to your Tiiny at its own address. Apps you
+connected on **Integrations** use the panel's address and keep it. Panel 1.5.0 and older show "404 page not found"
+under *Resources* on an updated Tiiny: update the panel.
 
 **A decision-model feature doesn't seem to do anything.** It's skipped when no decision model can answer: none on
 your Tiiny, it's switched off under **System → Decision models**, or it doesn't fit next to the loaded models (the

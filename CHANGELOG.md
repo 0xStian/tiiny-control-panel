@@ -5,6 +5,48 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-02
+
+### Fixed
+
+- **The panel on a Tiiny updated to TiinyOS 1.1 (Service 0.1.56 and later)** ([#11](https://github.com/0xStian/tiiny-control-panel/issues/11)). The update took away an
+  answer the panel relied on in three places. Tried on a Tiiny with Service 0.1.60.
+  - **Resources on the Dashboard** said "404 page not found". It shows NPU, CPU, RAM and disk again. On an updated
+    Tiiny, RAM is a percentage only: the device no longer says it in bytes.
+  - **Code review and Routines** took an updated Tiiny for switched off. A review stopped with "Your Tiiny stopped
+    answering" as soon as one step took longer than a minute, and a routine was put off and then skipped. Both now
+    ask a part of the device that every version has.
+  - **Restart device and Shut down** go through your Tiiny's update service, which is where newer versions do it.
+    A device without that service is asked the way it was before.
+  - **Good to know:** the address in Tiiny's update notes, `http://127.0.0.1:60000`, belongs to the TiinyOS app on a
+    Mac or a Windows PC. The panel doesn't use it, and apps you connected through Integrations keep their address.
+- **Signing in to a panel started with `--host`** ([#8](https://github.com/0xStian/tiiny-control-panel/issues/8)). The sign-in link the panel printed for that address
+  was always refused, and the page said "Lost contact with the panel". The link works now. For a machine that is
+  always on, `--server` is still the better way: every device signs in with its own link, with full or limited
+  access.
+
+### Added
+
+- **The Speed card also counts your apps on Integrations** ([#10](https://github.com/0xStian/tiiny-control-panel/issues/10)). A reply the panel passes on for an app
+  is timed like a chat's own: tokens per second, and the wait for the first piece. An app that talks to your Tiiny
+  directly can't be timed: the device counts its tokens, not its time.
+- **A thinking box you close stays closed** ([#9](https://github.com/0xStian/tiiny-control-panel/issues/9)). Close the box while a model is thinking, and later
+  replies think with it closed, showing only "Thinking…". Open one while it thinks and they show their thoughts
+  again. The panel remembers this per browser.
+
+### Changed
+
+- **Keyboard and screen readers** ([#12](https://github.com/0xStian/tiiny-control-panel/issues/12)).
+  - **The Dashboard keeps the keyboard focus.** Its cards were redrawn every four seconds, and a focused button
+    (*Unload*, *Stop*, a part of the NPU bar) was thrown away with them. A card is now only replaced when it shows
+    something new, and the focus then goes back to the same button of the same model. The Models list does the same
+    while a model loads or downloads and when you choose a filter.
+  - **Small grey text is darker** (times, sizes, model IDs): at least 4.5:1 against every background, in the light
+    and the dark theme.
+  - **The parts of the NPU bar** show a focus ring and say their model and its share.
+  - **Gauges and progress bars** tell a screen reader what they show and how far they are, and buttons that are
+    only an icon have a name.
+
 ## [1.5.0] - 2026-11-23
 
 ### Added
@@ -411,7 +453,8 @@ The first public release.
 - **A safer subset for phones.** No panel settings, terminals, folder browsing, local folders in reviews and projects,
   API key, or fetching local-network addresses.
 
-[Unreleased]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/0xStian/tiiny-control-panel/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/0xStian/tiiny-control-panel/compare/v1.4.2...v1.4.3
 [1.4.2]: https://github.com/0xStian/tiiny-control-panel/compare/v1.4.1...v1.4.2
