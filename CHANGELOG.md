@@ -5,6 +5,35 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-23
+
+### Added
+
+- **Your Tiiny away from home, with Tailscale** (**Network → Tailscale**, TiinyOS service 0.1.62 or later). Sign your Tiiny in with a link to Tailscale's own page, switch remote access on or off, and copy its addresses for apps that speak the OpenAI, Anthropic or Ollama API. The card also says what's missing: internet access for the Tiiny, a newer TiinyOS, or Tailscale on this computer.
+- **The panel follows your Tiiny.** When it doesn't answer at its usual address, the panel reaches it over Tailscale, and goes back by itself. Chats, Studio, routines and your apps on Integrations come along. The status and the dashboard say when you're connected over Tailscale, and a switch turns it off. Before it uses an address, the panel makes sure, without the key, that your own Tiiny answers there. See the guide's new chapter, [Your Tiiny away from home](https://github.com/0xStian/tiiny-control-panel/blob/main/docs/USER_GUIDE.md#your-tiiny-away-from-home).
+- **Disk clean-up** (**System**, TiinyOS service 0.1.64 or later). See what's left over on your Tiiny's disk, by kind and size, and remove what you tick: broken downloads, and leftovers from models, agents and updates.
+
+### Changed
+
+- **Safer TiinyOS updates.** The Firmware card shows Tiiny's own warning before and during an update: keep the power on, and wait at least 5 minutes if something seems stuck. On service 0.1.60 and older it leads to Tiiny's guide instead of offering **Install**, because Tiiny updates those versions with a script.
+- **Restarting, shutting down and updating** warn you while you're connected over Tailscale: your Tiiny locks itself, and you might only be able to log in at home.
+
+### Fixed
+
+- **The Account page** said no e-mail address was bound when it couldn't ask. It now leaves the line out.
+- **System → Panel settings** showed the letter "e" as the example for the device address.
+- **Tick boxes on a phone** became smaller beside a long text.
+
+### Security
+
+- **A device with limited access could get your Tiiny's API key** if the Tiiny repeated the key in an answer. TiinyOS service 0.1.60 does that in its Tailscale status; 0.1.62 and 0.1.64 don't. The panel now takes the key out of everything it passes on or saves.
+- **A device with limited access could send requests to your Tiiny's account service**, with your key attached. The page never did, but someone with such a device could have tried to change your account's settings that way. The panel now refuses them. If a phone or tablet you don't trust was paired, remove it under **System**.
+
+### Good to know
+
+- **Tried on a Tiiny with service 0.1.62:** signing in to Tailscale and signing out again.
+- **Not tried on a real Tiiny yet:** switching remote access off and on, reaching it from outside the home, and the disk clean-up, which needs service 0.1.64. They were checked against a stand-in that answers like a Tiiny. If something looks odd, please [open an issue](https://github.com/0xStian/tiiny-control-panel/issues).
+
 ## [1.5.1] - 2026-12-02
 
 ### Fixed

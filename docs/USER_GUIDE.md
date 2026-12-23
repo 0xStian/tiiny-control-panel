@@ -15,6 +15,7 @@ For the short version, see the [README](../README.md).
   - [Code review](#code-review) · [Playground](#playground) · [Studio](#studio) · [Gallery](#gallery)
   - [Connectors](#connectors) · [Integrations](#integrations) · [Network](#network) · [Account](#account) · [Terminal](#terminal) · [System](#system)
 - [Decision models](#decision-models)
+- [Your Tiiny away from home](#your-tiiny-away-from-home)
 - [Use it from your phone](#use-it-from-your-phone)
 - [Install it as an app, or start it automatically](#install-it-as-an-app-or-start-it-automatically)
 - [Run it on a home server (server mode and Docker)](#run-it-on-a-home-server-server-mode-and-docker)
@@ -709,8 +710,10 @@ running.
 ![Network](images/network.png)
 
 1. **Wi-Fi** for the device. It needs internet access to download models, update and use connectors. Ethernet works too.
-2. **Scan for devices** finds Tiiny devices on your network and over USB-C.
-3. **Connect** by address. This runs `tiiny connect`, so the command-line tool and the panel stay in step.
+2. **Tailscale.** Reach your Tiiny when you're away from home: sign it in, switch remote access on or off, and copy its
+   addresses. See [Your Tiiny away from home](#your-tiiny-away-from-home).
+3. **Scan for devices** finds Tiiny devices on your network and over USB-C.
+4. **Connect** by address. This runs `tiiny connect`, so the command-line tool and the panel stay in step.
 
 ### Account
 
@@ -731,7 +734,12 @@ running.
 ![System](images/system.png)
 
 1. **Power.** Restart or shut down the device. When shutting down, keep the power connected until the light goes off.
-2. **Firmware.** Your TiinyOS version, and what's new when there's an update.
+2. **Disk clean-up.** Frees space on your Tiiny (from TiinyOS service 0.1.64 on).
+   - **Look for leftovers** lists what your Tiiny no longer needs, by kind and with its size: broken downloads, and
+     leftovers from installing models, from agents and from updates. Nothing is removed yet.
+   - **Remove…** asks first, then removes the kinds you ticked and says how much space that freed. Your Tiiny decides
+     what counts as a leftover; installed models, agents and your own data stay.
+3. **Firmware.** Your TiinyOS version, and what's new when there's an update.
    - **Install** asks first. Your Tiiny then downloads and checks the update (step 1), and installs it (step 2).
      The card shows each step's progress, through the restart at the end. You can leave the page. Keep the panel
      running until the download has finished; the panel starts the installation when it's done.
@@ -739,8 +747,12 @@ running.
    - Once the update is installed, your Tiiny waits for one restart to activate it. An update started here restarts
      it for you; otherwise (for example after restarting the panel) the card offers **Restart now**.
    - If your Tiiny asks you to log in after restarting, log in under **Account**; the update then finishes.
-   - On devices without the new upgrade service, the button runs `tiiny upgrade` in a terminal instead.
-3. **Tiiny Control Panel.** This panel's version and its updates.
+   - **Don't cut the power during an update.** If an error appears or the connection drops, keep your Tiiny on and wait
+     at least 5 minutes: it tries again by itself. Only then try restarting it. That's Tiiny's own advice: without power
+     at the wrong moment, a Tiiny may not start any more.
+   - **On service 0.1.60 or older** there is no **Install** button for newer versions. Tiiny updates those with a script on
+     your computer; the card links to [its guide](https://help.tiiny.ai/#/first).
+4. **Tiiny Control Panel.** This panel's version and its updates.
    - **Check for updates** asks GitHub which version is the latest; nothing else is sent. Switch on **Check once a day**
      to have it ask by itself; the **System** entry in the menu then shows a dot when a new version is out.
    - **Update** shows what's new and asks first. A copy you cloned with git updates with `git pull`. Otherwise the panel
@@ -749,8 +761,8 @@ running.
    - **Restart now** starts the new version, and the page reloads by itself. If a code review or another background job
      is running, it tells you first.
    - If the panel's own files were changed on this computer, it doesn't overwrite them. Then update with git yourself.
-4. **Device backup.** Save the device's data (settings, Vault, profile…) as a ZIP file on this computer, or restore one.
-5. **Your panel's data.** What the panel keeps on this computer: chats, projects, meetings, the Gallery, code reviews
+5. **Device backup.** Save the device's data (settings, Vault, profile…) as a ZIP file on this computer, or restore one.
+6. **Your panel's data.** What the panel keeps on this computer: chats, projects, meetings, the Gallery, code reviews
    and routines, plus the apps on Integrations.
    - **Download a backup** puts all of it in one ZIP file. Tick *Include the performance history* for the dashboard's
      charts too. Keys and the sign-ins of your browser and phones are never in it. Apps come with only the
@@ -766,8 +778,8 @@ running.
    - **Also restore the panel's settings** is ticked for you while the panel is still empty, as on a new computer. A
      panel with data keeps its own settings unless you tick it.
    - **A routine that was due long ago** is skipped after a restore, not run at once.
-6. **App and notifications.** Install the panel as an app, get a notification when long tasks finish, add it to your desktop's app menu, or stop the panel.
-7. **Phone and other devices.** See [the next section](#use-it-from-your-phone). In [server mode](#run-it-on-a-home-server-server-mode-and-docker)
+7. **App and notifications.** Install the panel as an app, get a notification when long tasks finish, add it to your desktop's app menu, or stop the panel.
+8. **Phone and other devices.** See [the next section](#use-it-from-your-phone). In [server mode](#run-it-on-a-home-server-server-mode-and-docker)
    this card is called **Devices**, and lists every signed-in device.
 
 Also here:
@@ -828,6 +840,55 @@ second. With one on your Tiiny (KnowLine-4B, for example), the panel uses it for
 6. **Ask.**
 7. **Answers**: a probability for every answer, with the likeliest in bold. A score also shows its expected level.
    *Raw response* shows what the device sent back.
+
+---
+
+## Your Tiiny away from home
+
+With [Tailscale](https://tailscale.com/), your laptop and your phone reach your Tiiny from anywhere, over an encrypted
+connection between your own devices. Nothing is opened on your router. Your Tiiny brings Tailscale along; the panel
+offers it from TiinyOS service 0.1.62 on (**System → Firmware** shows yours).
+
+![The Tailscale card](images/tailscale.png)
+
+### Set it up
+
+1. **Give your Tiiny internet access**: Wi-Fi under **Network**, or a network cable. The USB-C cable alone isn't enough.
+2. **Network → Tailscale → Sign in to Tailscale.** The card shows a link to Tailscale's own page. Sign in there with the
+   account your other devices use, and let your Tiiny join. The panel never sees that login, and the card notices by
+   itself when you're done. The link only works for a few minutes; when it runs out, the card says so and gets you a new one.
+   If your Tailscale network is set to approve new devices by hand, the card says that too, and where to do it.
+3. **Remote access** must be on (1 in the picture).
+4. **Install [Tailscale](https://tailscale.com/download)** on the computer or phone you take along, and sign in with the
+   same account.
+
+The card then says *Works from this computer* (4).
+
+### What the panel does when you're away
+
+- **It switches by itself.** When your Tiiny doesn't answer at its usual address, the panel reaches it over Tailscale, and
+  goes back when the usual address works again. The dashboard and the device status in the menu then say so. Chats,
+  Studio, routines and your apps on [Integrations](#integrations) follow along.
+- **To switch this off,** use *Use Tailscale when you're away* (4).
+- **What waits until you're home:** everything that runs Tiiny's own tool, because it only knows the usual address. That's
+  the device backup and restore, model benchmarks, and `tiiny` commands in the terminal.
+- **Your API key only goes to your own Tiiny.** Before the panel uses an address, it asks who is there, without the key,
+  and compares the serial number with your Tiiny's. In a hotel, something else may have your Tiiny's usual address:
+  the panel then sends it nothing and tells you.
+
+### Good to know
+
+- **A restart can lock you out.** After every restart or power cut your Tiiny is locked until someone logs in, and it may
+  not answer over Tailscale before that. The panel warns you before a restart, a shutdown or an update while you're
+  connected over Tailscale.
+- **Switching off or signing out while you're away** cuts your own connection. You can only turn it on again at home, so
+  the panel asks first.
+- **Apps on your other devices** can use your Tiiny directly: the card has the address for each kind (3). They also need
+  your API key (**Account → API access**).
+- **Does the panel run on a server at home?** Then open the panel itself over Tailscale, on any device. See
+  [Names, addresses and HTTPS](#names-addresses-and-https).
+- **Who can change this:** this computer, and devices with full access. Devices with limited access don't see the card or
+  the Tailscale address.
 
 ---
 
@@ -1118,7 +1179,7 @@ Give full access to your own computers. *Limited* is what a paired phone gets on
 |---|---|
 | `~/.local/share/tiiny-ui/` | Your chats, projects (with their search indexes), routines, code reviews, meetings, the Gallery's files, and 7 days of performance history. After a restore, also `.before-restore-…` folders with what the restore replaced. |
 | `.previous/` in the panel's folder | The version from before the last update (only after updating from System → Tiiny Control Panel without git). |
-| `~/.config/tiiny-ui/settings.json` | Panel settings, including measured model sizes. Readable only by you. |
+| `~/.config/tiiny-ui/settings.json` | Panel settings, including measured model sizes. With remote access on, also your Tiiny's Tailscale address, serial number and id, so that the panel recognizes it. Readable only by you. |
 | `~/.config/tiiny-ui/devices.json` | Paired phones (in server mode, every signed-in device and its access). Only fingerprints of their logins are stored, so the file can't be used to log in. |
 | `~/.config/tiiny-ui/apps.json` | The apps that may use the gateway, with what they may use. Only fingerprints of their keys are stored. A backup of the panel's data includes it. |
 | `~/.config/tiiny-ui/tls/` | The panel's own HTTPS certificate and its key (for phones and server mode). The key is readable only by you. Delete the folder to make a new one. |
@@ -1127,7 +1188,7 @@ Give full access to your own computers. *Limited* is what a paired phone gets on
 | `./tiiny-data/` (Docker) | All of the above in one folder: `config/tiiny-ui/`, `share/tiiny-ui/`, and Tiiny's tool with its config in `.local/tiiny/`. |
 
 - **Everything stays local.** Data only goes:
-  - to your Tiiny;
+  - to your Tiiny (when you're away from home: through Tailscale's encrypted connection, if you set that up);
   - to a web page when you ask the panel to read one;
   - to the search engine when the agent searches the web (only the search words, and it asks first);
   - to GitHub when you check for a new version of the panel (only that question).
@@ -1171,6 +1232,15 @@ locked until you log in (1, 2). Press **Log in** (or run `tiiny login`). Everyth
 **"Can't reach your Tiiny at …".**
 1. Check that it's switched on and on the same network, or plugged in with USB-C.
 2. Press **Network → Scan for devices**. Its address may have changed.
+3. Away from home? Tailscale must run on this computer, and remote access must be on. See
+   [Your Tiiny away from home](#your-tiiny-away-from-home).
+
+**"Your Tiiny isn't at its usual address".** Something else answers there: you're on another network, or your router gave
+the address to another device. The panel sends it nothing. At home, use **Network → Scan for devices**; away from home,
+turn on Tailscale on this computer.
+
+**Network → Tailscale says "Doesn't work yet".** Tailscale runs on this computer, but your Tiiny doesn't answer over it.
+Check that both are signed in to the same account, and that the Tiiny is on and has internet access.
 
 **"Log in to your device".** The saved key was refused. Use **Account → Log in**.
 
@@ -1284,6 +1354,9 @@ You can also start the panel with `--verbose`.
 
 - **Talking to the device.** The panel is a small Python web server on your computer. It talks to your Tiiny's HTTP API, the same one the `tiiny` command-line tool uses, documented at [dev.tiiny.ai](https://dev.tiiny.ai/). Interactive things (logging in, activation, Wi-Fi, benchmarks, firmware, restore) run the real `tiiny` tool in a terminal inside the page.
 - **Address and key.** These come from the command-line tool's config. You can override them under **System → Panel settings**.
+- **Away from home.** Once remote access is on, the panel remembers your Tiiny's Tailscale address, serial number and id. From
+  then on it asks every few seconds who answers at the address in use, without the key, and picks the address from that. Without
+  Tailscale none of this happens: the panel uses the one address it has.
 - **Long work** (chat replies, indexing, code reviews, studio renders, meeting notes) runs in the background on the panel's server, with progress and cancel. You can close the tab.
 - **Chat replies.** The panel writes them: it gathers the context, streams the model's answer and runs the agent's
   tools, saving the reply as it grows. Pages follow along over a stream of numbered changes, so a page that reconnects

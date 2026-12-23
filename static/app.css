@@ -233,7 +233,7 @@ select.input { padding-right: 28px; cursor: pointer; max-width: 100%; }
 .form { display: flex; flex-direction: column; gap: 14px; }
 .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .check { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; }
-.check input { margin-top: 3px; accent-color: var(--accent); }
+.check input { margin-top: 3px; accent-color: var(--accent); flex: none; }
 .check small { display: block; }
 .switch { position: relative; width: 38px; height: 22px; flex: none; }
 .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
@@ -1167,3 +1167,25 @@ details.card.direct > summary .icon { width: 16px; height: 16px; color: var(--mu
 
 /* System → Firmware: what's new in an update. */
 .fw-notes { max-height: 220px; overflow: auto; padding: 9px 12px; font-size: 13px; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+#firmware-card, #cleanup-card, #tailscale-card { scroll-margin-top: 84px; }
+
+/* Network → Tailscale. */
+.ts-switch { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; }
+.ts-addresses { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.ts-addresses > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.ts-url { display: grid; grid-template-columns: 84px minmax(0, 420px) auto; gap: 8px; align-items: center; }
+.ts-url .input { font-family: var(--mono); font-size: 12.5px; }
+
+/* System → Disk clean-up. */
+.cl-rows { display: grid; }
+.cl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 9px 0; border-top: 1px solid var(--border); }
+.cl-row:first-child { border-top: 0; padding-top: 2px; }
+.cl-row.none { color: var(--muted); }
+.cl-row.none .check { cursor: default; }
+.cl-size { text-align: right; font-variant-numeric: tabular-nums; }
+.cl-size small { display: block; }
+.cl-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+@media (max-width: 600px) {
+  .ts-url { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+  .ts-url > .muted { grid-column: 1 / -1; font-size: 12.5px; }
+}

@@ -31,7 +31,24 @@ Only the latest release gets security fixes.
   be set when starting it (`--tiiny`, `--cli-config`). The same goes for letting the agent run commands
   (`--allow-commands`, below).
 - **The API key stays on the server.** It's read from the `tiiny` command-line tool's config. It's sent to the page
-  only when you press **Reveal**, and it's never written to the panel's own files.
+  only when you press **Reveal**, and it's never written to the panel's own files. If your Tiiny repeats the key in an
+  answer, as TiinyOS service 0.1.60 does in its Tailscale status, the panel takes it out before it passes the answer on
+  or saves it (`tiinyui/hidekey.py`).
+- **Away from home, the key only goes to your own Tiiny** (`tiinyui/route.py`). The panel can reach your Tiiny at two
+  addresses once Tailscale's remote access is on: its usual one and its Tailscale one. The key travels over plain HTTP, so
+  the panel makes sure who is there first:
+  - **Asked without the key:** every few seconds, when this computer changes networks, and when it wakes up, the panel
+    asks the address in use for the serial number and the device id, and compares them with the ones it remembers.
+  - **Anything else gets nothing more.** If a stranger answers at your Tiiny's usual address (a printer in a hotel's network,
+    say), or nobody does, that question is all that's sent there.
+  - **The Tailscale address needs Tailscale.** Some internet providers use the same address range, so it only counts
+    while this computer's own address on the way there is a Tailscale address too.
+  - **What this doesn't stop:** someone on the same network who knows your Tiiny's serial number and pretends to be it. At
+    home that is as before: plain HTTP on your own network. Tailscale encrypts its connections and knows its devices.
+  - **Without Tailscale** nothing changed: the panel uses the one address you gave it.
+- **Tailscale's settings are for full access only.** Only this computer and devices with full access can sign your Tiiny in or
+  out, switch remote access, or see its account and addresses. You sign in on Tailscale's own page; the panel only opens
+  links to `https://login.tailscale.com/`.
 - **Logging in sends the password only to the Tiiny.** **Log in** asks for the Tiiny's password and sends it to the
   Tiiny's account service (`/api/v1/account/auth`), the same request `tiiny login` makes. The panel doesn't keep or log
   it. The key the Tiiny answers with is saved where `tiiny login` keeps it, in the tool's config, readable only by you.
@@ -40,7 +57,8 @@ Only the latest release gets security fixes.
   minutes. Paired devices still need the session token. Only fingerprints of their logins are stored, and you can
   remove a device at any time. Phones can't change panel settings, browse or read the computer's folders, run the
   `tiiny` tool or a terminal, reveal the API key, update the panel, back up or restore its data, or make the panel
-  fetch addresses on your local network. They can't allow the agent's steps that run commands, change files or open
+  fetch addresses on your local network. The panel doesn't pass on their requests to the Tiiny's account service (its
+  password, e-mail address and recovery) or its Tailscale settings. They can't allow the agent's steps that run commands, change files or open
   things on the computer (they can decline them), replies they start never get those tools, and they can't set up
   routines that review a folder or may read or change the computer's files. Phones connect over HTTPS, with your
   certificate (`--tls-cert`) or one the panel makes itself (below); `--no-tls` switches that off.
