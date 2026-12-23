@@ -141,7 +141,9 @@ Only the latest release gets security fixes.
     fingerprints of the cookies are stored. A removed device is signed out at once.
   - **Two kinds of access:** full access can do everything this computer's browser can; limited access gets the phone
     rules above. Only full access can add or remove devices, change settings, see the server's folders, use the
-    terminal, or allow commands and file changes.
+    terminal, or allow commands and file changes. Running jobs of these features (a backup, an update, a conversion, a
+    command) aren't shown to limited devices either, and they can't stop them there. They do see your chats, and with
+    them what agent mode did; like you, they can stop a reply, and a command it's waiting for ends with it.
   - **Against DNS rebinding,** only IP addresses, the server's own name (`nas` and `nas.local`, which only resolve on
     the local network) and the names listed in `--public-name` (`TIINY_UI_PUBLIC_NAMES`) are answered, and requests
     that change something must come from such an origin. The gateway's listener for other computers answers the same
@@ -168,6 +170,23 @@ Only the latest release gets security fixes.
     official installer, from `tiiny-cli.tiiny.cloud`.
   - **Updates:** the panel doesn't replace its own files there. New versions come as new images, built from this
     repository by its Release workflow and published at `ghcr.io/0xstian/tiiny-control-panel`.
+- **Converting models** (`tiinyui/convert/`) only starts when you ask for it, from this computer or a device with full access.
+  - **Fixed parts:** the converter and everything it needs is a list of files with addresses, sizes and SHA-256 checksums in
+    the panel itself (`parts.json`). Anything that doesn't match is refused. It all goes into the panel's data folder, needs no
+    admin rights, and one button removes it.
+  - **No programs from model pages.** The panel only downloads model files in the safetensors format and their settings and word
+    lists. Program files in a repository are never downloaded, and nothing in it is run.
+  - **What the converter doesn't get:** your Tiiny's API key, the Hugging Face token, and the panel's environment variables. It runs
+    as you, with low priority, and is stopped before the computer runs out of memory.
+  - **The Hugging Face token** (only for models whose makers want you to agree to their terms) is kept in the panel's settings,
+    readable only by you. It's only sent to `huggingface.co`, never shown again, and not in backups.
+  - **The program that runs a converted model on your Tiiny** is put together on your computer, from the panel's own source
+    (`tiinyui/convert/server/`) and public packages with fixed checksums.
+  - **What Hugging Face and its repositories say is treated as a stranger's text.** It's shown as text only, never decides where a
+    file is stored, and what makes no sense is left out.
+  - **Model files from other people bring their own program,** which runs on your Tiiny, in a container. The panel can't
+    check what it does. It shows what the file says about itself, warns you, and adds nothing before you agree. Only add files
+    from people you trust.
 - **Private files.** Saved data is stored in `~/.local/share/tiiny-ui/` and `~/.config/tiiny-ui/`, readable only by you.
 
 Things that are **out of scope**: the Tiiny device and its firmware, the official `tiiny` command-line tool, and

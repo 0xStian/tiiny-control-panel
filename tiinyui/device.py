@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .common import BORROWED, USAGE, BadRequest, DeviceError, atomic_write, clamp_int, error_message, guess_mime, host_only, mask
-from .route import CONNECT_WAIT, Route, why
+from .route import CONNECT_MOST, CONNECT_WAIT, Route, why
 
 if TYPE_CHECKING:
     from .settings import Settings
@@ -175,7 +175,7 @@ def _connect(info, port, timeout):
         if at.get("hold"):   # neither the key nor anything else goes there
             raise DeviceError(why(at["hold"], info["usual"], info.get("away") or ""))
         there = (at["address"], port or at["port"])
-        conn = http.client.HTTPConnection(*there, timeout=min(timeout, CONNECT_WAIT) if at.get("via") else timeout)
+        conn = http.client.HTTPConnection(*there, timeout=min(timeout, CONNECT_WAIT if at.get("via") else CONNECT_MOST))
         try:
             conn.connect()
             conn.sock.settimeout(timeout)
@@ -209,6 +209,8 @@ def device_open(info, service, method, path, *, body=None, headers=None, timeout
     if service != "discovery" and info["key"]:
         hdrs.setdefault("Authorization", "Bearer " + info["key"])
     try:
+        if info.get("opened"):   # whoever asks wants to be able to cut it off (convert/send.py, Line)
+            info["opened"](conn.sock)
         conn.request(method, path, body=body, headers=hdrs)
         return conn, conn.getresponse()
     except (OSError, http.client.HTTPException) as e:

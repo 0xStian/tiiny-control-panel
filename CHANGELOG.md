@@ -5,6 +5,38 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-23
+
+Two kinds of version numbers appear below: **1.7.0** is this panel, and **TiinyOS service 0.1.x** is the software on your Tiiny itself (**System → Firmware** shows yours).
+
+### Added
+
+- **Convert a model** (**Models → Convert a model**). Paste the link of a model on Hugging Face, or say what you're looking for ("norwegian speech"), and the panel finds the easiest way to get it onto your Tiiny: from Tiiny's store, converted by the Tiiny itself, or converted on your computer with [Tiiny's own converter](https://github.com/Tiiny-AI/tiiny-export). It says beforehand whether that works, how much of your Tiiny's memory the model takes, what your computer needs and how long it takes. The guide shows it step by step: [Convert a model](https://github.com/0xStian/tiiny-control-panel/blob/main/docs/USER_GUIDE.md#convert-a-model).
+  - **Nothing to install:** the panel sets up the converter the first time, in its own folder, and one button removes it.
+  - **It goes on when you close the page,** picks up where it stopped after an interruption, and tells you when it's done.
+  - **Chat, pictures and speech recognition:** kinds of models that were converted and tried on a real Tiiny, among them small ones that answer questions about photos, receipts and screenshots.
+  - **Agent mode and tools** work with them too, if the model's makers taught it to use tools. The panel says so beforehand.
+  - **Ordinary computers will do.** The panel's copy of the converter needs about half the memory of the original.
+  - **Converting needs Linux** from 2024 or newer (glibc 2.39), and doesn't work on a Mac yet. Other computers can still use the store, your Tiiny's own import, and finished model files.
+  - **Not yet:** mixtures of experts, such as the "35B-A3B" models. The panel says so, and names ready-made ones from Tiiny's store.
+- **Model files.** Keep a converted model as one file, and add such a file to any Tiiny. The panel shows what a file says about itself and warns you before anything is added.
+
+### Changed
+
+- **Import from Hugging Face** is part of **Convert a model** now. When your Tiiny can convert a model itself, the panel says so and lets it.
+- **Tabs work with the arrow keys** everywhere in the panel, and the keyboard stays on the tab you chose.
+- **Apps that speak Ollama's API** are told which models can use tools. Some of them only offer their agent mode with models that say so.
+
+### Fixed
+
+- **The status at the bottom left** says your Tiiny's name again. On TiinyOS service 0.1.56 and later it only said "Connected".
+- **A full disk** on the panel's computer is said in plain words. It used to be an "Internal error".
+- **When your Tiiny can't be reached,** the panel says so after 20 seconds at the latest. Some requests used to wait for over two minutes.
+
+### Security
+
+- **A device with limited access could see and stop some jobs that are meant for full access only:** a backup or an update of the panel, or a command that agent mode was running. It couldn't start any. The page never offered this, but someone with such a device could have asked the panel for it. This affects panel 1.6.0 and earlier; panel 1.7.0 fixes it. (Limited devices still see your chats, with what agent mode did there, and can stop a reply.)
+
 ## [1.6.0] - 2026-12-23
 
 Two kinds of version numbers appear below: **1.6.0** is this panel, and **TiinyOS service 0.1.x** is the software on your Tiiny itself (**System → Firmware** shows yours).
@@ -488,7 +520,9 @@ The first public release.
 - **A safer subset for phones.** No panel settings, terminals, folder browsing, local folders in reviews and projects,
   API key, or fetching local-network addresses.
 
-[Unreleased]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/0xStian/tiiny-control-panel/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/0xStian/tiiny-control-panel/compare/v1.6.0...v1.7.0
+[1.6.0]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/0xStian/tiiny-control-panel/compare/v1.4.3...v1.5.0
 [1.4.3]: https://github.com/0xStian/tiiny-control-panel/compare/v1.4.2...v1.4.3

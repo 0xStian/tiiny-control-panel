@@ -67,8 +67,9 @@ from tiinyui import (VERSION, activity, agenttools, backup, cleanup, commands, d
                      httpbody, launcher, mcp, npu, routines, selfupdate, tailnet, tlscert, tokens, tools, turns, webfetch, websearch)
 from tiinyui.browserauth import CODE_TTL, DEVICE_CODE_TTL, STORAGE_KEY, BrowserAuth
 from tiinyui.clitools import Runtime
-from tiinyui.common import (BORROWED, USAGE, BadRequest, DeviceError, atomic_write, clamp_int, data_dir, error_message, guess_mime,
-                            mask, network_host_ok, safe_name, valid_id)
+from tiinyui.convert import Converter
+from tiinyui.common import (BORROWED, USAGE, BadRequest, DeviceError, atomic_write, clamp_int, data_dir, disk_full, error_message,
+                            guess_mime, mask, network_host_ok, safe_name, valid_id)
 from tiinyui.device import (FORWARD_HEADERS, MAX_DEVICE_RESPONSE, SERVICES, DeviceConn, build_path, call as device_call,
                             device_json, device_open, discover_devices, multipart_body)
 from tiinyui.device import vault_upload as device_vault_upload
@@ -106,6 +107,7 @@ PAIRING: Pairing
 BROWSER: BrowserAuth
 SETUP = None   # server mode: the setup code for the first device (tiinyui/pairing.py SetupCode)
 HTTPD = None
+CONVERT: Converter  # models from Hugging Face, converted here or by the Tiiny (tiinyui/convert/)
 GATEWAY = None  # the gateway for other apps (tiinyui/gateway.py), started in main()
 TURNS = None    # chat replies the panel writes (tiinyui/turns.py), made in main()
 ROUTINES = None  # things the panel does on a schedule (tiinyui/routines.py), started in main()
@@ -345,7 +347,9 @@ RISKY_MIME = ("text/html", "image/svg+xml", "application/xhtml+xml", "text/xml",
 # (it takes file paths), see the API key. They control the device and use the panel's features.
 LAN_FORBIDDEN = ("/api/lan", "/api/shutdown", "/api/launcher", "/api/settings", "/api/device/key", "/api/device/login", "/api/fs/",
                  "/api/cli", "/api/pty", "/api/session", "/api/commands", "/api/files/", "/api/update", "/api/backup",
-                 "/api/apps", "/api/gateway", "/api/tailscale")
+                 "/api/apps", "/api/gateway", "/api/tailscale", "/api/convert")
+# What those started: a device with limited access doesn't see such jobs in the list of jobs, and can't follow or stop them.
+OWNERS_JOBS = ("command", "update", "backup", "convert", "modelfile")
 # Settings that decide which program the panel runs; only changeable when starting it (--tiiny, --cli-config).
 STARTUP_ONLY_SETTINGS = ("tiiny_bin", "cli_config")
 START_ARGS = []  # the start-up options to repeat in the app-menu entry (--tiiny, --cli-config, --port, TLS)
@@ -478,6 +482,19 @@ class Handler(httpbody.ClosingHandler, BaseHTTPRequestHandler):
         ("POST", r"/api/backup/export", "api_backup_export"),
         ("POST", r"/api/backup/inspect", "api_backup_inspect"),
         ("POST", r"/api/backup/restore", "api_backup_restore"),
+        # models from Hugging Face (tiinyui/convert/). Looking one up and the Tiiny's own import are open to every device;
+        # converting here, model files and the token are not (/api/convert is in LAN_FORBIDDEN)
+        ("POST", r"/api/import/check", "api_import_check"),
+        ("POST", r"/api/import/start", "api_import_start"),
+        ("GET", r"/api/convert", "api_convert"),
+        ("POST", r"/api/convert/(start|continue|forget|install|remove|token)", "api_convert_action"),
+        ("POST", r"/api/convert/folder", "api_convert_folder"),
+        ("GET", r"/api/convert/log/([\w-]+)", "api_convert_log"),
+        ("GET", r"/api/convert/files/([^/]+)", "api_convert_file"),
+        ("POST", r"/api/convert/files/(send|delete)", "api_convert_file_action"),
+        ("POST", r"/api/convert/incoming", "api_convert_incoming"),
+        ("PUT", r"/api/convert/incoming/([\w-]+)/(\d{1,6})", "api_convert_piece"),
+        ("POST", r"/api/convert/incoming/([\w-]+)/(look|add|refuse)", "api_convert_incoming_action"),
         # performance history and the idle watcher
         ("GET", r"/api/metrics", "api_metrics"),
         ("GET", r"/api/metrics/speed", "api_metrics_speed"),
@@ -699,10 +716,11 @@ class Handler(httpbody.ClosingHandler, BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             self.close_connection = True
             traceback.print_exc()
+            text = "This computer's disk is full. Make some room, then try again." if disk_full(e) else f"Internal error: {e}"
             if not self._responded:
-                self.send_json(500, {"error": f"Internal error: {e}"})
+                self.send_json(500, {"error": text})
             elif self._sse:
-                self.sse_safe("error", {"message": f"Internal error: {e}"})
+                self.sse_safe("error", {"message": text})
 
     def send_bytes(self, status, data: bytes, ctype: str, extra=None):
         self.send_response(status)
@@ -961,6 +979,7 @@ class Handler(httpbody.ClosingHandler, BaseHTTPRequestHandler):
             "server": SERVER["on"], "container": SERVER["container"],
             "tls": tls_info(self.server.tls_ctx is not None) if self.server_mode() else None,
             "role": (self.device or {}).get("role") if self.server_mode() else None,
+            "converting": getattr(JOBS.running("convert"), "id", None) if not self.is_remote() else None,
         })
 
     def conn_info(self, info) -> dict:
@@ -1064,6 +1083,65 @@ class Handler(httpbody.ClosingHandler, BaseHTTPRequestHandler):
             raise BadRequest(str(e))
         self.send_json(200, out)
 
+    # -- API: models from Hugging Face (tiinyui/convert/) ------------------------------------------------
+    def api_import_check(self, q):
+        """A link or a few words: what is it, and which way gets it onto the Tiiny? Changes nothing."""
+        self.send_json(200, CONVERT.check(str(self.read_json().get("text") or ""), limited=self.is_remote()))
+
+    def api_import_start(self, q):
+        self.send_json(200, CONVERT.start_import(str(self.read_json().get("repo") or "")).info())
+
+    def api_convert(self, q):
+        self.send_json(200, CONVERT.overview())
+
+    def api_convert_action(self, action, q):
+        body = self.read_json()
+        if action == "token":
+            token = str(body.get("token") or "").strip()
+            if token:
+                CONVERT.try_token(token)
+            SETTINGS.update({"hf_token": token})
+            return self.send_json(200, {"token": bool(token)})
+        if action == "forget":
+            CONVERT.forget(str(body.get("id") or ""))
+        elif action == "remove":
+            CONVERT.remove_kit()
+        else:
+            job = CONVERT.start(body) if action == "start" else CONVERT.go_on(str(body.get("id") or "")) if action == "continue" else CONVERT.install_kit()
+            return self.send_json(200, job.info())
+        self.send_json(200, CONVERT.overview())
+
+    def api_convert_folder(self, q):
+        self.send_json(200, {"card": CONVERT.folder_card(str(self.read_json().get("folder") or ""))})
+
+    def api_convert_log(self, rid, q):
+        self.send_text(200, CONVERT.log(rid))
+
+    def api_convert_file(self, name, q):
+        self.send_file(str(CONVERT.file(urllib.parse.unquote(name))), urllib.parse.unquote(name), q)
+
+    def api_convert_file_action(self, action, q):
+        name = str(self.read_json().get("name") or "")
+        if action == "send":
+            return self.send_json(200, CONVERT.send_file(name).info())
+        CONVERT.delete_file(name)
+        self.send_json(200, CONVERT.overview())
+
+    def api_convert_incoming(self, q):
+        body = self.read_json()
+        self.send_json(200, CONVERT.receive(body.get("name"), body.get("size")))
+
+    def api_convert_piece(self, fid, n, q):
+        data = b"".join(self.iter_body(128 * 1024 * 1024, "That piece is too large."))
+        self.send_json(200, CONVERT.piece(fid, int(n), data))
+
+    def api_convert_incoming_action(self, fid, action, q):
+        self.read_json()
+        if action == "refuse":
+            CONVERT.refuse_received(fid)
+            return self.send_json(200, {"ok": True})
+        self.send_json(200, CONVERT.received(fid) if action == "look" else CONVERT.add_received(fid).info())
+
     def api_decide(self, q):
         """A decision for one of the page's features (see tiinyui/decide.py). {"unavailable": why} means: fall back."""
         body = self.read_json()
@@ -1125,6 +1203,10 @@ class Handler(httpbody.ClosingHandler, BaseHTTPRequestHandler):
             out["disk"] = device.disk_usage(info)
         out["conn"] = self.conn_info(info)
         out["now"] = self.right_now(info, out)
+        if self.is_remote():
+            now = out["now"]
+            now["tasks"] = [t for t in now["tasks"] if t.get("jobkind") not in OWNERS_JOBS]
+            now.update(busy=bool(now["tasks"]), last=None if (now["last"] or {}).get("jobkind") in OWNERS_JOBS else now["last"])
         out["borrowed"] = METRICS.borrowed_status()
         self.send_json(200, out)
 
@@ -1468,14 +1550,17 @@ class Handler(httpbody.ClosingHandler, BaseHTTPRequestHandler):
     # -- API: background jobs ------------------------------------------------------------
     def _job(self, jid):
         job = JOBS.get(jid)
-        if not job:
+        if not job or not self._may_see(job):
             raise BadRequest("That job no longer exists.")
         return job
+
+    def _may_see(self, job) -> bool:
+        return job.kind not in OWNERS_JOBS or not self.is_remote()
 
     def api_jobs(self, q):
         kind = q.get("kind", [""])[0] or None
         meta = {k[5:]: v[0] for k, v in q.items() if k.startswith("meta.")}
-        self.send_json(200, {"jobs": [j.info() for j in JOBS.list(kind, **meta)]})
+        self.send_json(200, {"jobs": [j.info() for j in JOBS.list(kind, **meta) if self._may_see(j)]})
 
     def api_job(self, jid, q):
         self.send_json(200, self._job(jid).info(with_log=True, with_live=True))
@@ -1496,7 +1581,8 @@ class Handler(httpbody.ClosingHandler, BaseHTTPRequestHandler):
 
     def api_job_cancel(self, jid, q):
         self.read_json()
-        self.send_json(200, {"cancelled": JOBS.cancel(jid)})
+        job = JOBS.get(jid)
+        self.send_json(200, {"cancelled": bool(job) and self._may_see(job) and JOBS.cancel(jid)})
 
     # -- API: files on this computer, web pages --------------------------------------------
     def api_fs_list(self, q):
@@ -2320,7 +2406,7 @@ class Server(ThreadingHTTPServer):
 
 
 def main():
-    global SETTINGS, RT, DEVCONN, STORE, PROJECTS, REVIEWS, GALLERY, STUDIO, MEETINGS, METRICS, PAIRING, BROWSER, HTTPD, VERBOSE, ALLOW_COMMANDS, GATEWAY, TURNS, ROUTINES, SETUP
+    global SETTINGS, RT, DEVCONN, CONVERT, STORE, PROJECTS, REVIEWS, GALLERY, STUDIO, MEETINGS, METRICS, PAIRING, BROWSER, HTTPD, VERBOSE, ALLOW_COMMANDS, GATEWAY, TURNS, ROUTINES, SETUP
     if sys.argv[1:2] == ["mcp"]:   # python3 tiiny_ui.py mcp: the stdio bridge for AI assistants (tiinyui/mcp.py)
         sys.exit(mcp.bridge_main(sys.argv[2:]))
     if sys.argv[1:2] == ["pair"]:  # python3 tiiny_ui.py pair: a sign-in link for a device (server mode)
@@ -2398,6 +2484,7 @@ def main():
         SETTINGS.override("cli_config", os.path.expanduser(args.cli_config))
     RT = Runtime(SETTINGS, args.tiiny)
     DEVCONN = DeviceConn(SETTINGS)
+    CONVERT = Converter(DEVCONN, SETTINGS, JOBS)
     STORE = Store(data_dir())
     decide.use_settings(SETTINGS)
     PROJECTS = Projects(STORE, DEVCONN, JOBS, RT)
@@ -2521,6 +2608,7 @@ def main():
         pass
     finally:
         print("\nShutting down…")
+        CONVERT.close()
         lan_stop()
         GATEWAY.stop_all()
         PTYS.kill_all()

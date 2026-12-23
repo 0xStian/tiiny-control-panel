@@ -37,7 +37,7 @@ from .store import COLLECTIONS
 
 KIND = "tiiny-control-panel/panel-data"
 FORMAT = 1
-SECRET_SETTINGS = ("api_key", "search_brave_key")   # never written to a backup
+SECRET_SETTINGS = ("api_key", "search_brave_key", "hf_token")   # never written to a backup
 STARTUP_SETTINGS = ("tiiny_bin", "cli_config")       # only set when starting the panel
 LEFT_OUT = SECRET_SETTINGS + STARTUP_SETTINGS + FOUND_OUT   # FOUND_OUT: what the panel finds out about your Tiiny by itself
 APP_SETTINGS = ("gateway_enabled", "gateway_port", "gateway_lan", "gateway_keyless_ollama")   # restored with the apps

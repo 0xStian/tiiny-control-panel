@@ -14,6 +14,7 @@ For the short version, see the [README](../README.md).
   - [Models](#models) · [Chat](#chat) · [Agent mode](#agent-mode) · [Projects](#projects) · [Vault](#vault) · [Meetings](#meetings) · [Routines](#routines)
   - [Code review](#code-review) · [Playground](#playground) · [Studio](#studio) · [Gallery](#gallery)
   - [Connectors](#connectors) · [Integrations](#integrations) · [Network](#network) · [Account](#account) · [Terminal](#terminal) · [System](#system)
+- [Convert a model](#convert-a-model)
 - [Decision models](#decision-models)
 - [Your Tiiny away from home](#your-tiiny-away-from-home)
 - [Use it from your phone](#use-it-from-your-phone)
@@ -242,7 +243,8 @@ words.
 1. **On this device / Model store.** Your downloaded models, or the store to download new ones (the device needs internet access over Wi-Fi or Ethernet).
    Store models show how many times they've been downloaded (⤓) and liked (♥); sort by **Most downloaded** to see the
    popular ones. The panel remembers the order you pick.
-2. **Import from Hugging Face.** Bring in a compatible model that isn't in the store.
+2. **Convert a model.** Get a model from Hugging Face that isn't in the store, or add a model file somebody gave you.
+   See [Convert a model](#convert-a-model).
 3. **NPU memory.** How full the NPU's memory is and which model takes how much. Two big models often don't fit together.
 4. **Unload idle models.** Switch this on and the panel unloads models nobody used for a while. Click the ☆ next to a model to keep it loaded anyway.
    Models that 🎤 or 🔊 or an app loaded just for themselves are unloaded again even with this off (see [Chat](#chat) and [Integrations](#integrations)).
@@ -795,6 +797,145 @@ Also here:
 
 ---
 
+## Convert a model
+
+Tiiny's store has many models ready-made. For the others there is **Models → Convert a model**: paste the link of a
+model's page on [Hugging Face](https://huggingface.co), or type what you're looking for, and press **Look it up**. The panel
+then picks the easiest way to get that model onto your Tiiny:
+
+1. **Tiiny's store has it.** You get it there, and your Tiiny downloads it by itself.
+2. **Your Tiiny can convert it itself.** That works for fine-tunes of a few models. The panel asks your Tiiny, so this
+   is always up to date.
+3. **Your computer converts it,** with Tiiny's own converter. The panel sets that up for you.
+4. **None of these.** The panel says why, and names models that do the same kind of work: ready-made ones from Tiiny's
+   store, and one that can be converted.
+
+Nothing is downloaded before you press the button. Under the field are a few models to start with: each of them was
+converted and tried on a real Tiiny.
+
+**Searching** lists what you can use first, each with a mark: *In Tiiny's store*, *Works* (this size was tried on a real Tiiny),
+*Not tried at this size* (its family works; this size should too, but nobody has tried it here) or *Locked* (its makers want you
+to agree to their terms first). What can't be used is folded away below, with the reason. Anybody can publish on Hugging Face, so
+prefer makers you know, or models that many people use.
+
+**Plain words work as well as names.** "norwegian speech" or "german chat" finds models by what they're for and by the languages
+their makers name. What can't be converted is looked for in Tiiny's store: try "text to speech", "music" or "draw pictures".
+
+### What works
+
+| Kind | Models | What for |
+|---|---|---|
+| Chat | Qwen3 (0.6B, 4B, 8B), Llama 3.1 and 3.2 (1B, 3B, 8B), Ministral 3 (3B, 8B), MiniCPM5 1B, and fine-tunes of them | Chats, routines, your apps |
+| Chat that sees pictures | Qwen3.5 (0.8B to 27B), Gemma 4 (E2B and E4B), and fine-tunes of them | The same, and questions about photos, receipts, screenshots, charts |
+| Speech recognition | Whisper in every size, for all languages, and fine-tunes of it (not the versions for English only) | Dictating with 🎤, Meetings |
+
+Only the original form of a model can be converted (files that end in `.safetensors`), not GGUF, MLX or GPTQ versions of
+it. A size that nobody has tried on a real Tiiny yet says so. Some originals can also listen or watch videos (Gemma 4, Qwen3.5): the
+converter leaves that out, so on your Tiiny they read and see pictures.
+
+**Large models such as "35B-A3B" or "65B-A7B" can't be converted here yet.** They are mixtures of experts: many small networks, of
+which only a few work on each word. More memory in your computer wouldn't change that. Tiiny's store has several of them ready-made,
+and the panel names some when you look one up.
+
+### What your computer needs
+
+- **Linux from 2024 or newer:** Ubuntu 24.04, Debian 13, Fedora 40 or later (glibc 2.39). No admin rights, no compiler, no graphics
+  card: the panel brings everything along, in its own folder.
+- **Memory and disk space** depend on the model. The panel shows both before you start, next to what is free. A small model
+  takes 2 to 3 GB of memory and 6 GB on the disk for a while; one with 8 billion numbers (8B) about 6 GB and 60 GB.
+- **If this disk is too small for that,** the panel's folder for converting can be on another one. Stop the panel, move the folder
+  `~/.local/share/tiiny-ui/convert` to the bigger disk, and put a link in its place:
+  `ln -s /path/to/convert ~/.local/share/tiiny-ui/convert`. A converter that's set up already goes on working from there.
+- **The panel on a home server:** the server does the work, also in Docker (the converter then lives in the container's data
+  folder). It works on 64-bit ARM too, but there it was only tried on an emulated computer so far, not on a real one.
+- **A data folder without spaces in its path.** Tiiny's compiler can't work in a folder such as `/home/me/my data`. Normally the
+  folder is `~/.local/share/tiiny-ui`, and that's fine. The page says so if yours has one.
+- **A Mac can't convert yet.** Tiiny's converter exists for Macs with Apple chips, but the panel can't set it up there. **An older
+  Linux** can't, because the converter doesn't run on it. The other ways still work on both: the store, your Tiiny's own import, and
+  adding a finished [model file](#model-files).
+
+Four examples, measured on an ordinary PC (16 threads, 16 GB of memory) with the recommended quality:
+
+| Model | Download | Converting | Memory it needs here | Memory on the Tiiny | How fast it writes |
+|---|---|---|---|---|---|
+| NB-Whisper Large (speech) | 3 GB | 4 minutes | 3.3 GB | 2.1 GB | 6 times faster than you speak |
+| Qwen3.5 2B | 5 GB | 4 minutes | 4.9 GB | 2.8 GB | 29 tokens a second |
+| Gemma 4 E2B | 10 GB | 13 minutes | 3.7 GB | 4.6 GB | 17 tokens a second |
+| Foundation-Sec 8B | 16 GB | 7 minutes | 5.4 GB | 11.4 GB | 13 tokens a second |
+
+Downloading the model and sending it to your Tiiny come on top. How long that takes depends on your network.
+
+### Step by step
+
+![Models → Convert a model, with a model that was looked up](images/convert.png)
+
+1. **Which model?** Paste the link of a model's page, or type what you're looking for, and press **Look it up**.
+2. **The answer in one sentence:** whether this model can come onto your Tiiny, and how.
+3. **What it takes:** how much of your Tiiny's memory it needs, how long it takes, whether this computer has enough memory
+   and disk space, what the model can and can't do, and its licence.
+4. **[More options](#more-options)** for the quality, the name and the files. You can leave all of it as it is.
+5. **Convert it** starts. The first time, the panel also sets up the converter (about half a gigabyte to download).
+6. **[Model files](#model-files):** a converted model as one file, and files from others.
+7. **[For experts](#for-experts):** the converter itself, a model in a folder, and the token for [locked models](#locked-models).
+
+![The steps while a model is converted](images/convert-steps.png)
+
+You see each step with the time left: download, convert, send. **You can close the page.** The panel goes on, and tells you
+when it's done. Then press **Load it now**, and **Open a chat**.
+
+**Sending the model** is often the slowest part when your Tiiny is on Wi-Fi. With your Tiiny on the USB cable it's many times
+faster.
+
+If something interrupts it, such as a lost connection, **Stop**, or a restart of the computer, the card says how far it got. **Continue**
+goes on from there: what was downloaded isn't downloaded again. Only the last moments, when your Tiiny adds the model, can't be
+stopped.
+
+### More options
+
+- **Quality.** With 8 bits a model answers nearly as the original does, and that's what the panel recommends for all but very large
+  models. With 4 bits it takes less of your Tiiny's memory and answers faster, but it makes more mistakes, and a model that thinks
+  before it answers can lose its thread.
+- **Name, ID and version,** as you'll see them in the list of models and in your apps.
+- **Keep the finished file,** to add the model to another Tiiny or again later.
+- **Keep the downloaded model,** to convert it once more with another quality.
+- **Only make the file,** without sending it to your Tiiny.
+
+### Locked models
+
+Some makers want you to agree to their terms first. The panel then shows two steps: open the model's page and agree there, then
+give the panel a Hugging Face token (the page links to where you make one; *Read* is enough). The panel only sends the token to
+huggingface.co. The page never shows it again, and it's not in backups. **Forget it** is under **For experts**.
+
+### Model files
+
+A converted model can be one file, `….tiinymodel.tar.zst`. With **Save a copy** you put it on a USB stick or give it to a
+friend. **Add a model file…** adds one to your Tiiny. This also works on computers that can't convert.
+
+**Only add files from people you trust.** A model file brings its own program, and that program runs on your Tiiny. So the panel
+first shows what the file says about itself, and adds nothing before you agree.
+
+### For experts
+
+At the bottom of the page: the converter (set it up now, or remove it with everything it downloaded), **A model in a folder**
+for your own fine-tunes on this computer, and the Hugging Face token. **What it's doing exactly** on the running card is the
+converter's full log.
+
+### Good to know
+
+- **Every converted chat model can read 65,536 tokens** (about 100 pages) at a time, if it was trained for that many. The
+  converter has no setting for less, and it's why some small models take more of your Tiiny's memory than you'd expect:
+  Qwen3 0.6B takes 4 GB. Qwen3.5 is built differently and takes much less.
+- **Agent mode** and apps that use tools work with converted models too, if the model's makers taught it to use tools. The panel
+  says so before you convert one. The smallest models (about 1 billion numbers, "1B", and less) get tools wrong
+  now and then: they miss when to use one, or use one for nothing. Of eight questions that need a tool, Ministral 3 3B and
+  Gemma 4 E2B picked the right one for all eight.
+- **It's Tiiny's beta.** The panel uses a fixed version of it, which was tried with the models above. Newer ones come with updates
+  of the panel.
+- **The computer stays usable:** converting runs with low priority, and the panel stops it before the memory runs out.
+- **A phone with full access** can start it and follow it. The work is done on the computer running the panel.
+
+---
+
 ## Decision models
 
 Some models in Tiiny's store don't write text: **decision models** such as **KnowLine** and **d3** read a text, a chat
@@ -906,6 +1047,8 @@ The panel can also listen on your computer's local-network address, but only for
   review a ZIP file it uploads);
 - no revealing the API key;
 - no updating the panel, and no backing up or restoring its data;
+- no converting models on the computer, and no adding model files (a phone can look a model up, and let your Tiiny convert the
+  ones it can do itself);
 - no allowing the agent to run commands, change files or open things on the computer (a phone can say no), and no
   agent tools for the computer in replies a phone starts;
 - no routines that review a folder or may read or change files on the computer.
@@ -1069,6 +1212,7 @@ With Docker, the `--` options go on the `command:` line of `compose.yaml`, and t
 | Settings, app keys, backups, updates, adding and removing devices | ✓ | |
 | The terminal, the server's folders, code reviews of a folder | ✓ | |
 | Allowing the agent's commands and file changes | ✓ | can say no |
+| Converting a model on the panel's computer, adding model files | ✓ | |
 
 Give full access to your own computers. *Limited* is what a paired phone gets on a normal install (see
 [what a phone can't do](#use-it-from-your-phone)), for phones and for other people at home.
@@ -1177,7 +1321,7 @@ Give full access to your own computers. *Limited* is what a paired phone gets on
 
 | Where | What |
 |---|---|
-| `~/.local/share/tiiny-ui/` | Your chats, projects (with their search indexes), routines, code reviews, meetings, the Gallery's files, and 7 days of performance history. After a restore, also `.before-restore-…` folders with what the restore replaced. |
+| `~/.local/share/tiiny-ui/` | Your chats, projects (with their search indexes), routines, code reviews, meetings, the Gallery's files, and 7 days of performance history. In `convert/`: the converter, once you've [converted a model](#convert-a-model) (2.3 GB), and the model files you kept. After a restore, also `.before-restore-…` folders with what the restore replaced. |
 | `.previous/` in the panel's folder | The version from before the last update (only after updating from System → Tiiny Control Panel without git). |
 | `~/.config/tiiny-ui/settings.json` | Panel settings, including measured model sizes. With remote access on, also your Tiiny's Tailscale address, serial number and id, so that the panel recognizes it. Readable only by you. |
 | `~/.config/tiiny-ui/devices.json` | Paired phones (in server mode, every signed-in device and its access). Only fingerprints of their logins are stored, so the file can't be used to log in. |
@@ -1191,7 +1335,10 @@ Give full access to your own computers. *Limited* is what a paired phone gets on
   - to your Tiiny (when you're away from home: through Tailscale's encrypted connection, if you set that up);
   - to a web page when you ask the panel to read one;
   - to the search engine when the agent searches the web (only the search words, and it asks first);
-  - to GitHub when you check for a new version of the panel (only that question).
+  - to GitHub when you check for a new version of the panel (only that question);
+  - to Hugging Face when you look for a model under **Convert a model** (your search words, or the model's name), and to
+    the places the converter's parts come from: GitHub, PyPI, PyTorch, conda-forge and Docker Hub. They see which files are
+    downloaded, like for any visitor.
 - **Only your browser.** The panel listens on `127.0.0.1` and only works in a browser it has [signed in](#5-start-the-panel), so other programs and user accounts on this computer can't use it.
   In [server mode](#run-it-on-a-home-server-server-mode-and-docker), only devices that signed in can use it, each with
   full or limited access.
@@ -1243,6 +1390,16 @@ turn on Tailscale on this computer.
 Check that both are signed in to the same account, and that the Tiiny is on and has internet access.
 
 **"Log in to your device".** The saved key was refused. Use **Account → Log in**.
+
+**"This one can't be converted."** The panel says why. Most often it's a kind of model Tiiny's converter doesn't know, or
+a version of a model in another form (GGUF, MLX, GPTQ, AWQ). Look for the original: its page has files that end in
+`.safetensors`.
+
+**Converting stopped because of the memory.** The model needs more memory than was free. Close big programs such as
+browsers and games, then press **Continue**. What was downloaded is still there.
+
+**A converted model doesn't load.** The panel says what the Tiiny said about it. If it's a size nobody has tried yet, please
+[tell us](https://github.com/0xStian/tiiny-control-panel/issues) which model it was. Deleting it from your Tiiny is safe.
 
 **The agent says DuckDuckGo didn't answer the search.** DuckDuckGo sometimes pauses automated searches for a few
 minutes. Try again later, or choose Brave Search or your own SearXNG under **System → Agent tools**.

@@ -31,6 +31,7 @@ TIINY_PORT, DISCOVERY = 80, 39218
 GOOD_FOR = 20     # seconds a choice is used before the panel asks again; its sampler asks every 5, so requests hardly wait
 USUAL_AGAIN = 30  # while on Tailscale: how often the usual address is asked, unless this computer changes networks
 CONNECT_WAIT = 8  # seconds to connect, before the panel looks where the Tiiny is now
+CONNECT_MOST = 20  # and where it can only be in one place: a Tiiny that's there has answered by then
 USUAL_WAIT, AWAY_WAIT = 1.5, 5.0   # seconds to answer "who are you?" (the first contact over Tailscale can be slow)
 BUSY_FOR = 60     # a Tiiny that was there a moment ago and is now too busy to answer that in time stays in use this long
 

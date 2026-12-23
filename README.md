@@ -36,6 +36,7 @@ only talks to your Tiiny, and nothing goes to the cloud.
 | ⏰ **Routines** | Agent prompts and code reviews that run by themselves on a schedule: a morning briefing on weekdays, a weekly review that says what's new. They never unload your models, and commands always wait for your OK. |
 | 📁 **Projects** | Workspaces with their own instructions, model, files, web pages, a linked folder and a memory of facts and decisions. |
 | 🧠 **Models** | Load, unload, download and benchmark. It measures real NPU memory use, makes room when a model doesn't fit, and unloads idle models. |
+| 🧩 **Convert a model** | Paste a link from Hugging Face, or say what you're looking for. The panel finds the easiest way to get that model onto your Tiiny: from the store, by the Tiiny itself, or converted on your computer. |
 | 🎵 **Studio** | Write songs (with a quick preview), turn pictures into textured 3D models, make videos when a video model is installed. |
 | 🖼️ **Playground and Gallery** | Create and edit images, text to speech, transcription, OCR. Everything the device makes is kept and easy to reuse. |
 | 🎯 **Decision models** | With a decision model like KnowLine or d3 on your Tiiny, the panel gives the agent only the tools a message needs, decides when to think, drops unrelated Vault passages, flags risky commands, double-checks code-review findings, tags Gallery pictures and lists a meeting's action items. |
@@ -98,7 +99,7 @@ curl -fsSL https://raw.githubusercontent.com/0xStian/tiiny-control-panel/main/do
 It ends like this (with your server's address):
 
 ```
-Tiiny Control Panel 1.6.0 is running.
+Tiiny Control Panel 1.7.0 is running.
   Open        https://192.168.1.20:8765/   (or https://nas.local:8765)
   Setup code  K7QM-2XWD
   Your browser warns once: the panel made its own certificate. Choose Advanced, then Continue.
@@ -144,11 +145,12 @@ More, with every button explained: [the user guide](docs/USER_GUIDE.md).
 - **Python 3.8 or newer.** It uses only the standard library, and is tested with 3.8 to 3.14.
 - **The official `tiiny` command-line tool** (step 1 above).
 - **Or Docker,** on an always-on Linux machine: the image installs Tiiny's tool by itself ([home server](#run-it-on-a-home-server)).
+- **For converting models on your computer:** Linux from 2024 or newer (Ubuntu 24.04, Debian 13, Fedora 40). The panel sets up the rest when you first use it ([what it needs](docs/USER_GUIDE.md#what-your-computer-needs)).
 - **A web browser.** Chrome, Edge, Firefox or Safari, on a computer or a phone.
 
 ## Privacy and security
 
-- **Nothing leaves your network** unless you ask. It talks to your Tiiny, to web pages you have it read, to a search engine when the agent searches the web (only the search words), and to GitHub when you check for a new version of the panel. No analytics, no fonts or scripts from other sites.
+- **Nothing leaves your network** unless you ask. It talks to your Tiiny, to web pages you have it read, to a search engine when the agent searches the web (only the search words), to Hugging Face when you look for a model to convert (the first conversion also fetches the converter's parts from PyPI, PyTorch, conda-forge, Docker Hub and GitHub), and to GitHub when you check for a new version of the panel. No analytics, no fonts or scripts from other sites.
 - **Only your browser can use the panel.** It listens on `127.0.0.1` and only works in a browser it has signed in, so other programs, user accounts and websites can't control your device.
 - **Apps get their own keys.** Other apps on your computer use your Tiiny through the panel's gateway (`127.0.0.1:8766`), each with a key you can limit and revoke. No key can manage the device, and web pages can't use the gateway.
 - **Your API key stays put.** It comes from the `tiiny` tool's own config and isn't copied anywhere.
@@ -164,7 +166,7 @@ Read more in [Your data and privacy](docs/USER_GUIDE.md#your-data-and-privacy). 
 <summary><b>Does it work on Windows or macOS?</b></summary>
 
 It works on any common Linux distribution. macOS should work (the code is the same), but hasn't been tested. Windows
-isn't supported yet: the panel's terminal needs a Unix system.
+isn't supported yet: the panel's terminal needs a Unix system. Converting models needs Linux for now.
 </details>
 
 <details>
@@ -188,6 +190,13 @@ already running. This happens in a new browser, after clearing browsing data, or
 The NPU's memory is probably full. The panel offers to unload other models to make room. **Models → NPU memory**
 shows how much each one takes. Big chat models and image models often don't fit together. Your Tiiny also keeps the
 shares it lists for the loaded models at 100% at most, so a model can "not fit" while some memory is still free.
+</details>
+
+<details>
+<summary><b>Can I use a model that isn't in Tiiny's store?</b></summary>
+
+Often, yes. Open **Models → Convert a model** and paste its link from Hugging Face. The panel says whether it works, what it
+needs, and how long it takes. See [Convert a model](docs/USER_GUIDE.md#convert-a-model).
 </details>
 
 <details>
@@ -252,6 +261,7 @@ version: no dependencies, nothing leaves the user's network, and plain language 
 
 Built on the [Tiiny developer documentation](https://dev.tiiny.ai/) and the official `tiiny` command-line tool. It
 also uses [xterm.js](https://xtermjs.org/), Google's [model-viewer](https://modelviewer.dev/) and
-[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator).
+[qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator). Models are converted with
+[Tiiny's own converter](https://github.com/Tiiny-AI/tiiny-export).
 
 <sub>"Tiiny" and TiinyOS belong to their respective owner. This project is independent and not affiliated with Tiiny.</sub>

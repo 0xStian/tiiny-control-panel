@@ -9,6 +9,7 @@ the page or into a file, whoever asks; the page only ever gets the key through R
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import urllib.parse
 
@@ -17,7 +18,7 @@ SHORTEST = 8   # a shorter "key" isn't one, and would turn up in ordinary text
 # What a device with limited access can't ask your Tiiny for, on top of LAN_FORBIDDEN: the account (its password, e-mail
 # and keys), and Tailscale. The page doesn't ask for the account this way at all; Tailscale has routes of its own.
 LIMITED_SERVICES = ("auth",)
-LIMITED_PATHS = ("tailscale",)
+LIMITED_PATHS = ("tailscale", "import/uploads", "import/local")   # the last two add a model file, with a program of its own
 
 
 def in_text(text: str, *words) -> str:
@@ -58,5 +59,5 @@ def refused(service: str, path: str) -> bool:
         if plain == p:
             break
         p = plain
-    p = re.sub(r"[^a-z0-9/]", "", p.lower())
+    p = re.sub(r"[^a-z0-9/]", "", posixpath.normpath(re.sub(r"/+", "/", p)).lower())
     return service in LIMITED_SERVICES or any(word in p for word in LIMITED_PATHS)

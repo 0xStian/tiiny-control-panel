@@ -520,13 +520,21 @@ function gauge({label, pct, value, sub}) {
     progressBar(pct ?? 0, {cls: level, meter: true, label, text: [value ?? (pct == null ? 'unknown' : `${Math.round(pct)}%`), typeof sub === 'string' ? sub : ''].filter(Boolean).join(', ')}));
 }
 function segmented(options, current, onChange) {
-  const wrap = h('div', {class: 'seg', role: 'tablist'});
+  const wrap = h('div', {class: 'seg', role: 'tablist', onkeydown: e => {   // arrow keys go from tab to tab; Enter opens the one you're on
+    const tabs = [...wrap.children], at = tabs.indexOf(document.activeElement);
+    const to = {ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1}[e.key];
+    if (at < 0 || to === undefined) return;
+    e.preventDefault();
+    tabs[(to + tabs.length) % tabs.length].focus();
+  }});
   const render = () => {
+    const here = wrap.contains(document.activeElement);
     clear(wrap);
     for (const [value, label, n] of options) {
       wrap.append(h('button', {type: 'button', role: 'tab', class: value === current ? 'active' : '', 'aria-selected': String(value === current),
         onclick: () => { if (current !== value) { current = value; render(); onChange(value); } }}, label, n != null && h('span', {class: 'n'}, String(n))));
     }
+    if (here) wrap.querySelector('.active')?.focus({preventScroll: true});   // it was just pressed: the keyboard stays there
   };
   wrap.set = (value, newOptions) => { current = value; if (newOptions) options = newOptions; render(); };
   render();
@@ -1020,7 +1028,7 @@ function updatePill() {
   const text = pill.querySelector('.pill-text');
   const n = S.running.size;
   const labels = {
-    online: [`${S.overview?.device?.json?.device_name || 'Connected'} · ${n} loaded`, 'online'],
+    online: [`${S.overview?.device?.json?.device_name || S.overview?.account?.json?.user_info?.device_name || 'Connected'} · ${n} loaded`, 'online'],
     login: ['Log in required', 'warn'], setup: ['No device set up', 'warn'],
     locked: ['Locked · log in to unlock', 'warn'], starting: ['Starting up…', 'warn'],
     offline: ['Device offline', 'offline'], server: ['Panel server stopped', 'offline'], unknown: ['Checking…', ''],
@@ -1411,45 +1419,6 @@ async function cancelDownload(id, name) {
   if (r.ok) toast('Download cancelled', 'ok');
   Downloads.watching.delete(id);
   Downloads.poll();
-}
-
-async function importModel() {
-  const v = await formDialog({title: 'Import a model from Hugging Face', submitLabel: 'Import', size: 'wide',
-    intro: h('div', {class: 'stack-sm'}, h('p', {}, 'Tiiny downloads the repository, converts it, and adds it to your models.'),
-      h('p', {class: 'muted small'}, 'Supported: fine-tunes of Qwen3.5-9B and Z-Image-Turbo in safetensors format. The device needs internet access.')),
-    fields: [
-      {name: 'url', label: 'Hugging Face URL', placeholder: 'https://huggingface.co/your-name/your-model', required: true,
-        validate: v => /^https:\/\/huggingface\.co\/[^/\s]+\/[^/\s]+/.test(v) ? '' : 'Paste a model URL like https://huggingface.co/owner/model'},
-      {name: 'desc', label: 'Description (optional)', type: 'textarea', rows: 3, maxlength: 3000},
-    ]});
-  if (!v) return;
-  const log = h('div', {class: 'log-box'}, 'Starting import…\n');
-  const bar = progressBar(0, {indeterminate: true});
-  const status = h('div', {class: 'small muted'}, 'Contacting the device…');
-  const controller = new AbortController();
-  const m = modal({title: 'Importing model', body: h('div', {class: 'stack'}, status, bar, log), size: 'wide',
-    actions: [h('button', {class: 'btn', type: 'button', onclick: () => m.close()}, 'Close')], onClose: () => controller.abort()});
-  const line = text => { log.textContent += text + '\n'; log.scrollTop = log.scrollHeight; };
-  const handle = raw => {
-    let obj = null;
-    try { obj = JSON.parse(raw); } catch { /* plain text */ }
-    if (obj && typeof obj === 'object') {
-      const pct = num(pick(obj, 'progress', 'percent', 'percentage'));
-      const msg = pick(obj, 'message', 'msg', 'stage', 'status', 'step');
-      if (pct !== null) setProgress(bar, pct);
-      if (msg) status.textContent = `${msg}${pct !== null ? ` · ${Math.round(pct)}%` : ''}`;
-      line(msg ? `${msg}${pct !== null ? ` (${pct}%)` : ''}` : raw);
-    } else line(raw);
-  };
-  try {
-    const res = await devStream('/api/v1/models/import', {method: 'POST', json: {hf_url: v.url, model_desc: v.desc || ''}, label: 'Import model', signal: controller.signal},
-      (ev, d) => { if (ev === 'line') handle(d.text); else if (ev === 'event') handle(d.data); else if (ev === 'start') status.textContent = 'Importing…'; });
-    bar.classList.remove('indeterminate');
-    if (res.ok) { setProgress(bar, 100); status.textContent = 'Import finished.'; toast('Model imported', 'ok'); refreshModels(); }
-    else { status.textContent = 'Import failed.'; line(`Error: ${res.error}`); bar.classList.add('err'); }
-  } catch (e) {
-    if (e.name !== 'AbortError') { line(`Error: ${e.message}`); status.textContent = 'Import failed.'; }
-  }
 }
 
 /* Restart and shut down go through the Tiiny's update service, which TiinyOS has had since 0.1.38 and which is where
@@ -2066,7 +2035,7 @@ function viewModels(root, ctx) {
   const SORTS = [['recommended', 'Recommended'], ['downloads', 'Most downloaded'], ['trending', 'Trending'], ['likes', 'Most liked'], ['name', 'Name']];
   let sort = sessionStorage.getItem('tiiny.storeSort');
   if (!SORTS.some(([k]) => k === sort)) sort = 'recommended';
-  const seg = segmented([['library', 'On this device'], ['store', 'Model store']], tab, t => { tab = t; type = 'all'; sessionStorage.setItem('tiiny.modelsTab', t); if (t === 'store' && !S.store) refreshStore(); render(); });
+  const seg = segmented([['library', 'On this device'], ['store', 'Model store'], ['convert', 'Convert a model']], tab, t => { tab = t; type = 'all'; sessionStorage.setItem('tiiny.modelsTab', t); if (t === 'store' && !S.store) refreshStore(); render(); });
   const sortSel = h('select', {class: 'input sm', style: {width: 'auto'}, 'aria-label': 'Sort store models',
     onchange: e => { sort = e.target.value; sessionStorage.setItem('tiiny.storeSort', sort); render(); }},
     SORTS.map(([v, l]) => h('option', {value: v, selected: v === sort}, l)));
@@ -2078,11 +2047,12 @@ function viewModels(root, ctx) {
   const renderPlanner = () => { if (typeof npuPlanner === 'function' && S.modelsAt) redraw(plannerBox, el => el.append(npuPlanner())); };
   ctx.on('running', renderPlanner);
   ctx.on('models', renderPlanner);
+  const search = searchBox('Search models…', v => { query = v.toLowerCase(); render(); }, startQuery), convertBox = h('div', {class: 'stack', hidden: true});
+  const reload = iconBtn('refresh', 'Refresh', async () => { await Promise.all([refreshModels(), refreshRunning(), tab === 'store' ? refreshStore() : null, Downloads.poll()]); }, {small: false});
+  let converting = false;   // the third tab is a page of its own (convert.js): made when it's opened the first time
   root.append(
-    h('div', {class: 'toolbar'}, seg, searchBox('Search models…', v => { query = v.toLowerCase(); render(); }, startQuery), sortSel, h('span', {class: 'spacer'}),
-      btn('Import from Hugging Face', importModel, {icon: 'download', kind: 'ghost'}),
-      iconBtn('refresh', 'Refresh', async () => { await Promise.all([refreshModels(), refreshRunning(), tab === 'store' ? refreshStore() : null, Downloads.poll()]); }, {small: false})),
-    memRow, dlBox, chips, body);
+    h('div', {class: 'toolbar'}, seg, search, sortSel, h('span', {class: 'spacer'}), reload),
+    memRow, dlBox, chips, body, convertBox);
 
   function list() { return tab === 'store' ? (S.store || []) : S.models; }
   /* The list is drawn anew while a model loads or downloads and when a filter is chosen: the keyboard focus stays on
@@ -2091,6 +2061,13 @@ function viewModels(root, ctx) {
   function draw() {
     sortSel.hidden = tab !== 'store';
     memRow.hidden = tab !== 'library';
+    search.hidden = chips.hidden = body.hidden = reload.hidden = tab === 'convert';
+    convertBox.hidden = tab !== 'convert';
+    if (tab === 'convert') {
+      renderDownloads();
+      if (!converting) { converting = true; viewConvert(convertBox, ctx); }
+      return;
+    }
     renderPlanner();
     renderDownloads();
     const all = list();
@@ -4515,6 +4492,7 @@ async function init() {
   buildNav();   // phones: leave out the pages that only work on the computer; System: a dot when an update is out
   window.addEventListener('hashchange', route);   // only now: a page drawn before the session token arrives gets refused
   route();
+  if (S.health?.converting) Converting.follow(S.health.converting);   // a model is being converted: say so when it's done, wherever you are
   refreshOverview().then(() => { if (S.state === 'online' && !S.modelsAt) refreshModels(); });
   setInterval(() => { if (!document.hidden && S.view !== 'dashboard') refreshOverview(); }, 20000);
 }
