@@ -5,6 +5,17 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-23
+
+Two kinds of version numbers appear below: **1.7.1** is this panel, and **TiinyOS service 0.1.x** is the software on your Tiiny itself (**System → Firmware** shows yours).
+
+### Fixed
+
+- **Disk clean-up** (**System**) works on a Tiiny with TiinyOS service 0.1.64. In panel 1.6.0 and 1.7.0 it only said "The request targets another device": a Tiiny has two ids, and the panel used the one the clean-up doesn't go by. It also asked for the list of leftovers in a form the Tiiny refuses. Nothing was removed, and nothing is wrong with a Tiiny that showed this message.
+- **Looking for leftovers in a second window** while a clean-up is running no longer makes the panel lose sight of that clean-up.
+
+The clean-up was checked with the program TiinyOS service 0.1.64 itself uses for it, running on a PC, but not on a real Tiiny with that version yet.
+
 ## [1.7.0] - 2026-12-23
 
 Two kinds of version numbers appear below: **1.7.0** is this panel, and **TiinyOS service 0.1.x** is the software on your Tiiny itself (**System → Firmware** shows yours).
@@ -520,7 +531,8 @@ The first public release.
 - **A safer subset for phones.** No panel settings, terminals, folder browsing, local folders in reviews and projects,
   API key, or fetching local-network addresses.
 
-[Unreleased]: https://github.com/0xStian/tiiny-control-panel/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/0xStian/tiiny-control-panel/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/0xStian/tiiny-control-panel/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/0xStian/tiiny-control-panel/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/0xStian/tiiny-control-panel/compare/v1.5.0...v1.5.1

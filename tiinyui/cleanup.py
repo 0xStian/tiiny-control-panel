@@ -2,9 +2,9 @@
 
 The Tiiny decides what is left over (broken downloads, files from finished installations, agents' files nothing uses any
 more, old update files); installed models, agents and your data aren't touched. Tiiny doesn't document these requests
-(core service, with the API key, and the Tiiny's own id in X-Device-Id so that a request can't hit another one):
+(core service, with the API key, and the Tiiny's own id in X-Device-Id so that a request can't hit another one; see _names):
   GET  /api/v1/sys/storage/cleanup/capabilities     is it available
-  POST /api/v1/sys/storage/cleanup/scans            look for things that can go: a scan, good for a few minutes
+  POST /api/v1/sys/storage/cleanup/scans            look for things that can go (no body): a scan, good for a few minutes
   GET  /api/v1/sys/storage/cleanup/scans/ID         how far it is, and what it found, by kind
   POST /api/v1/sys/storage/cleanup/jobs             {"request_id", "scan_id", "categories"}: remove these kinds
   GET  /api/v1/sys/storage/cleanup/jobs/REQUEST_ID  how far that is, and how much it freed
@@ -33,7 +33,17 @@ REASONS = {   # the Tiiny's codes, for people
     "CLEANUP_DISABLED": "Your Tiiny says disk clean-up isn't available on it.",
     "STORAGE_NOT_READY": "Your Tiiny's disk isn't ready. After a restart, log in first.",
     "DEVICE_ACCOUNT_REQUIRED": "Your Tiiny only lets its own account do this. Log in again under Account.",
+    "AUTH_REQUIRED": "Your Tiiny wants a login for this. Log in again under Account.",
+    "CLEANUP_STATE_UNAVAILABLE": "Your Tiiny can't clean up right now. Try again later, or restart it.",
+    "DEVICE_TARGET_MISMATCH": "Your Tiiny takes this for a request to another Tiiny. Try again. If it stays like this, please report it.",
+    "INVALID_DEVICE_TARGET": "Your Tiiny takes this for a request to another Tiiny. Try again. If it stays like this, please report it.",
 }
+NOT_ME = ("DEVICE_TARGET_MISMATCH", "INVALID_DEVICE_TARGET")   # it doesn't go by the id it was sent, and did nothing
+WHO = (   # where a Tiiny says who it is, and in which fields: the likeliest first
+    ("auth", "POST", "/api/v1/connect", {}, ("device_id",)),
+    ("core", "GET", "/api/v1/sys/device_info", None, ("sn",)),
+    ("discovery", "GET", "/device.json", None, ("serial_number", "device_id")),
+)
 
 _LOCK = threading.Lock()
 _LAST = {"address": "", "scan": "", "job": ""}
@@ -47,24 +57,35 @@ class Refused(BadRequest):
         self.code = code
 
 
-def _device_id(info) -> str:
-    r = device.device_json(info, "discovery", "GET", "/device.json", timeout=5)
-    did = (r["json"].get("device_id") if isinstance(r.get("json"), dict) else "") or info.get("id")   # (that port may be closed on the way here)
-    if not did:
-        raise DeviceError(r.get("error") or "Your Tiiny didn't say which one it is.")
-    return str(did)
+def _names(info):
+    """What your Tiiny may go by in X-Device-Id, one after the other. It compares with the device_id of its account service,
+    which is its serial number. The device_id of its discovery service is another one: it's here in case that changes."""
+    seen = set()
+    for service, method, path, body, fields in WHO:
+        r = device.device_json(info, service, method, path, body=body, timeout=8)
+        if r["status"] is None and service != "discovery":   # (that port may be closed on the way here)
+            raise DeviceError(r["error"])
+        for field in fields:
+            name = _dict(r["json"]).get(field)
+            if isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_.:-]{1,128}", name) and name not in seen:
+                seen.add(name)
+                yield name
 
 
 def _call(info, method, path, body=None, timeout=20):
-    status, data, text = device.call(info, "core", method, BASE + path, body=body, timeout=timeout,
-                                     headers={"X-Device-Id": _device_id(info)})
-    if status == 404 and not isinstance(data, dict):
-        return None   # an older TiinyOS: the web server doesn't know the address at all
-    if not 200 <= status < 300 or not isinstance(data, dict):
-        d = data if isinstance(data, dict) else {}
+    no = None
+    for name in _names(info):
+        status, data, text = device.call(info, "core", method, BASE + path, body=body, timeout=timeout, headers={"X-Device-Id": name})
+        if status == 404 and not isinstance(data, dict):
+            return None   # an older TiinyOS: the web server doesn't know the address at all
+        if 200 <= status < 300 and isinstance(data, dict):
+            return data
+        d = _dict(data)
         inner = d.get("error") if isinstance(d.get("error"), dict) else d.get("detail") if isinstance(d.get("detail"), dict) else d
-        raise Refused(str(inner.get("code") or ""), str(inner.get("message") or "") or error_message(data, text, status))
-    return data
+        no = Refused(str(inner.get("code") or ""), str(inner.get("message") or "") or error_message(data, text, status))
+        if no.code not in NOT_ME:
+            break
+    raise no or DeviceError("Your Tiiny didn't say which one it is. Try again in a moment.")
 
 
 def _int(v) -> int:
@@ -141,8 +162,13 @@ def overview(info) -> dict:
 
 
 def scan(info) -> dict:
-    """Start looking. Nothing is removed."""
-    d = _call(info, "POST", "/scans", {})
+    """Start looking. Nothing is removed. Not while a clean-up is running: the Tiiny would, but the list would be wrong a
+    moment later, and the card would lose sight of that clean-up."""
+    last = _last(info)["job"]
+    job = _found(info, f"/jobs/{last}", _job_view) if last else None
+    if job and not job["done"]:
+        raise BadRequest(REASONS["CLEANUP_IN_PROGRESS"])
+    d = _call(info, "POST", "/scans")   # without a body: it refuses even an empty {}
     if d is None:
         raise BadRequest(f"Your Tiiny can't do this yet: it comes with TiinyOS service {SINCE}.")
     view = _scan_view(d)
